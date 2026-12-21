@@ -1,0 +1,1 @@
+fruit_id,batch_id,site_id,measured_at_iso,cultivar,temperature_C,skin_condition,electrode_material,needle_diameter_mm,spacing_mm,depth_mm,stabilization_s,f_set_Hz,vin_mVpp,vout_mVpp,Z_ohm,phase_deg,lab_sample_id,lab_matrix,analyte,method,qualifier,result_mg_per_kg,LOQ_mg_per_kg,uncertainty_mg_per_kg,lab_report_id,notes

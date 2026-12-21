@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>TáoLab · Trở kháng và giới hạn nhận diện dư lượng</title>
+<link rel="icon" href="logo.svg"><link rel="stylesheet" href="styles.css">
+<style>
+article{max-width:920px;margin:auto;padding:27px 0 55px;width:92%}.paper{margin-bottom:20px;padding:32px}h1{margin-top:9px;line-height:1.22}h2{font-size:23px;color:var(--green)}h3{margin:20px 0 7px;font-size:17px}p,ol,ul{line-height:1.75;margin:12px 0}li{margin:8px 0}.paper a{text-decoration:underline;text-underline-offset:3px}code,.eq{background:#f2f7f4;border-radius:9px;padding:3px 6px;overflow-wrap:anywhere}.eq{font-size:16px;padding:14px 16px;margin:15px 0}.scroll{margin:15px 0}table{font-size:14px}td,th{white-space:normal;vertical-align:top;padding:10px}.results{display:grid;grid-template-columns:1fr 1fr;gap:16px}figure{margin:8px 0}figure img{width:100%;display:block}figcaption,.note{font-size:13px;color:var(--muted)}figcaption{padding:7px 0}.bar{max-width:920px;height:70px;padding:0}.key{font-size:18px;color:var(--green);font-weight:750}.download{display:flex;flex-wrap:wrap;gap:15px;font-size:14px}.call{background:#fff4de;border-radius:12px;color:#724f1a;padding:15px;margin:18px 0}a{overflow-wrap:anywhere}@media(max-width:650px){.paper{padding:19px}.results{display:block}th,td{font-size:12px;padding:7px}h2{font-size:20px}.scroll table{min-width:510px}}@media print{body{font-size:11pt;background:white}article{width:100%;padding:0}header{display:none}.card.paper{padding:0;border:none;box-shadow:none}h2,h3{break-after:avoid}table,figure,.call,tr,.eq{break-inside:avoid}.paper+.paper{break-before:page}a{color:inherit}.download{display:none}.scroll{overflow:visible}}
+@media print{.paper:last-child p,.paper:last-child li{font-size:10.5pt;line-height:1.5}.paper:last-child li{margin:6px 0}.paper:last-child p{margin:8px 0}.paper:last-child h3{margin-top:12px}.eyebrow{display:block}.paper:first-child .eyebrow{font-size:10px}h1{font-size:26px}.paper:first-child .key{font-size:17px}}
+</style>
+</head><body>
+<header><div class="bar wrap"><a class="brand" href="index.html"><img src="logo.svg" width="38" alt="">Táo<span>Lab</span></a><a href="index.html#do">Về bàn đo ↗</a></div></header>
+<article>
+<section class="card paper">
+<div class="eyebrow">ESP32 DevKit V1 · µA741CP · 1 kHz</div>
+<h1>Hai que cắm vào táo đo được gì?</h1>
+<p class="key">Mạch đo trở kháng tổng của mô và tiếp xúc hai que. Một giá trị kΩ không xác nhận được táo có acetamiprid, buprofezin hay formaldehyde.</p>
+<p>Tại cùng tần số, nước, ion hòa tan, cấu trúc màng tế bào, dập mô, nhiệt độ, loại kim và cách cắm đều ảnh hưởng số đo. Hai quả có cùng |Z| có thể có dư lượng rất khác nhau. Ngay cả khi biết thêm pha, vẫn thiếu phần nhận biết chọn lọc từng chất.</p>
+<h2>01 · Mức tham khảo ở 1 kHz</h2>
+<div class="scroll"><table><thead><tr><th>Nguồn và cách đo</th><th>|Z| ở 1 kHz</th><th>Cách đọc</th></tr></thead><tbody>
+<tr><td><a href="https://doi.org/10.3934/biophy.2020004">Roy và cộng sự, 2020</a><br>Bảng 2, trang 48</td><td><b>8,49–10,96 kΩ</b><br>Trung vị 9,81 kΩ</td><td>Tái dựng từ tham số Cole ở 15 vị trí trên 3 quả. Đây là giá trị mô hình, không phải 15 số đo thô tại 1 kHz.</td></tr>
+<tr><td><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11941550/">Kluza và cộng sự, 2025</a><br>Foods 14, 947, bảng 1</td><td><b>228,58–307,51 kΩ</b></td><td>Chín ngày đo bằng hai điện cực ECG dán hai bên vỏ. Cấu hình khác hẳn kim cắm và vượt dải đọc đang đặt.</td></tr>
+</tbody></table></div>
+<p>Roy dùng hai kim inox đường kính 0,28 mm, khoảng cách 3 mm, sâu 15 mm, quét 1 Hz–1 MHz ở 1 Vpp. Hai quả Granny Smith cho dải tính lại 8,49–10,70 kΩ. Quả Red Washington cho 8,65–10,96 kΩ. Pha mô hình chung từ −21,12° đến −17,05°. Với Vin = 0,387 Vpp và mạch lý tưởng của bạn, Vout tương ứng khoảng 0,325–0,410 Vpp. Khác biên độ kích thích và hình học điện cực có thể làm kết quả thực khác đáng kể.</p>
+<div class="eq">Z(f) = R∞ + 1 / [1/(R₀ − R∞) + Q(j2πf)<sup>α</sup>]</div>
+<p>Chuyển R từ kΩ sang Ω và nhân hệ số Q của bảng với 10⁻⁹ theo đơn vị phân số của mô hình. Mỗi đường gồm 121 điểm tính toán. Kiểm tra phép tính với hàng đầu tiên bằng R₀ = 12,93 kΩ, R∞ = 0,64 kΩ, α = 0,719 và Q = 76,65 × 10⁻⁹.</p>
+<div class="call"><b>Không dùng dải trên để phân loại sạch hay nhiễm.</b> Đây là ba quả nghiên cứu mô điện, không phải tập táo đối chứng đã xác nhận âm tính. Phần mềm không dùng nồng độ mô phỏng để đánh giá quả thật.</div>
+<div class="download"><a href="index.html#du-lieu">Xem hai đồ thị</a><a href="roy-cole.csv" download>CSV · Roy, mô hình</a><a href="kluza-table1.csv" download>CSV · Kluza, bảng gốc</a><a href="https://www.aimspress.com/fileOther/PDF/biophysics/biophy-07-01-004.pdf">PDF Roy</a></div>
+</section>
+<section class="card paper">
+<h2>02 · Đối chiếu mạch và kiểm tra thực tế</h2>
+<p>GPIO25 phát sóng qua DAC, GPIO35 đo ngay trước C1. Rs nối tiếp hai que. Rf nối chân 6 về chân 2 của 741. GPIO34 đo sau C2 và R bảo vệ. R3 song song R4 tương đương khoảng 5 kΩ đối với thành phần AC. Firmware dùng phép chia số phức giữa hai thành phần cơ bản sau khi ước lượng biên độ và pha theo thời điểm lấy mẫu riêng của từng kênh.</p>
+<div class="eq">H₂ = jωR<sub>b</sub>C₂ / (1 + jωR<sub>b</sub>C₂)<br>Z<sub>que</sub> ≈ −K R<sub>f</sub> H₂ Ṽ<sub>in</sub>/Ṽ<sub>out</sub> − R<sub>s</sub> − 1/(jωC₁)</div>
+<p>ω = 2π × 1.000 rad/s. K là hệ số hiệu chỉnh phức một điểm, mặc định bằng 1. Công thức giả định op-amp trong vùng tuyến tính và đầu vào ADC có trở kháng đủ cao. Pha chỉ là ước lượng do ADC đọc tuần tự. Với tải thuần trở, bỏ qua ảnh hưởng nhỏ của tụ, có thể kiểm tra nhanh bằng R ≈ 10.000 × Vin<sub>pp</sub>/Vout<sub>pp</sub> − 1.000 Ω.</p>
+<p>Ví dụ lý tưởng với tải thuần trở, nếu Vin = 0,39 Vpp thì Vout xấp xỉ 1,95 Vpp cho 1 kΩ hoặc 0,355 Vpp cho 10 kΩ. Tần số kích thích đặt là 1 kHz. Cần kiểm tra lại trên thiết bị thực tế.</p><a href="doi-chieu.html#scope">Đọc hướng dẫn kiểm tra điện áp và máy hiện sóng ↗</a></section>
+<section class="card paper">
+<h2>03 · Các nghiên cứu định lượng chất</h2>
+<h3>Acetamiprid trong quả táo</h3>
+<p><a href="https://doi.org/10.3390/foods13193186">Odabas và cộng sự, Foods 2024</a> phân tích 100 mẫu táo ở Thổ Nhĩ Kỳ bằng QuEChERS và LC–MS/MS. Acetamiprid xuất hiện ở 24% số mẫu. Trong các mẫu có định lượng được, khoảng đo là 0,011–0,054 mg/kg, trung bình 0,031 mg/kg. Đây là kết quả quan sát của nghiên cứu. Chúng không xác định mức giới hạn cho phép ở Việt Nam và không có dữ liệu trở kháng tương ứng.</p>
+<h3>Cảm biến trở kháng có tính chọn lọc</h3>
+<p><a href="https://doi.org/10.1016/j.foodchem.2020.126762">Xu và cộng sự, Food Chemistry</a> công bố dải tuyến tính 0,5–300 nmol/L và giới hạn phát hiện 0,34 nmol/L bằng điện cực vàng xốp có aptamer nhận biết acetamiprid. <a href="https://doi.org/10.1371/journal.pone.0244297">Zhen và cộng sự, PLOS ONE 2020</a> đo thay đổi điện trở chuyển điện tích ΔRct trước và sau gắn kết trên cảm biến. Trở kháng của hai kim trần trong thịt táo không cho biết ΔRct của bề mặt cảm biến này.</p>
+<p><a href="https://doi.org/10.1016/j.bios.2019.111672">Sun và cộng sự</a> sử dụng tán xạ Raman tăng cường bề mặt kết hợp aptamer cho nước táo, dải tuyến tính 25–250 nM và giới hạn phát hiện 6,8 nM. <a href="https://doi.org/10.1016/j.jhazmat.2021.127202">Bai và cộng sự</a> dùng que thử miễn dịch, có thử trên táo. Không chuyển trực tiếp các đơn vị trong dung dịch thành mg/kg trên quả.</p>
+<h3>Formaldehyde và thuốc khác</h3>
+<p><a href="https://doi.org/10.5487/TR.2015.31.3.273">Jeong và cộng sự, 2015, bảng 2</a> báo cáo 133,12 ± 4,20 ng/g formaldehyde trong mẫu táo xanh, tương đương khoảng 0,133 mg/kg, bằng SPME–GC–MS sau dẫn xuất hóa. Formaldehyde có thể hiện diện tự nhiên. Một mẫu đơn lẻ không xác định được mức “dư thừa” hoặc nguồn bổ sung.</p>
+<p><a href="https://doi.org/10.3390/s18030773">Sensors 2018, 18, 773</a> phát hiện malathion trong mẫu táo và cà chua bằng điện cực biến tính, đo dòng điện. Malathion và imidacloprid trên web là nhãn nghiên cứu bổ sung, chưa có phép thử chọn lọc trên bo này.</p>
+<div class="call"><b>Muốn xác nhận mẫu cụ thể</b>, cần phép thử chọn lọc trên đúng mẫu. Nếu có phòng thử nghiệm phù hợp cho táo, hãy hỏi trước về việc nhận từng quả đã cắm kim. Yêu cầu kết quả mg/kg, giới hạn định lượng và độ không đảm bảo đo. Chỉ so với quy định đang áp dụng cho đúng thực phẩm, chất, thị trường và thời điểm. Không tự pha hoặc bơm thuốc vào quả để hiệu chuẩn.</div>
+</section>
+<section class="card paper">
+<h2>04 · Cách thu bộ dữ liệu có thể đối chiếu</h2>
+<ol><li><b>Kiểm tra máy.</b> Tắt nguồn trước khi chỉnh dây. Theo <a href="https://www.ti.com/lit/ds/symlink/ua741.pdf">TI µA741, mục 5.2</a>, nguồn khuyến nghị tối thiểu ±5 V. Pin 9 V với điểm giữa 4,5 V chỉ tương đương ±4,5 V, dưới mức này. Máy có thể chạy nhưng độ tuyến tính không được bảo đảm. Không nối chân 6 hoặc 9 V thẳng tới GPIO. Điện trở nối tiếp 1 kΩ không kẹp quá áp. Khi thiết kế lại, ưu tiên op-amp phù hợp nguồn đơn, bảo vệ đầu ADC, tụ tách nguồn và kiểm tra bão hòa bằng máy hiện sóng.</li>
+<li><b>Chuẩn hóa cách cắm.</b> Ghi mã quả, giống, lô, nhiệt độ, tình trạng vỏ, khoảng cách, độ sâu và vật liệu que. Tránh vùng dập, giữ kim bằng cữ. Mỗi vị trí dùng cùng thời gian chờ, ghi 15 giây sau khi ổn định. Không ăn quả đã cắm kim thí nghiệm.</li>
+<li><b>Đo lặp.</b> Mỗi quả một mã, mỗi vị trí ghi chú riêng. Giữ kết quả từng lần. Rửa sạch và làm khô điện cực giữa mẫu. Điểm đo liên tục của cùng quả không phải các quả độc lập.</li>
+<li><b>Đối chiếu hóa học.</b> Giữ mẫu đại diện cùng quả hoặc cùng đơn vị lấy mẫu theo hướng dẫn của phòng kiểm nghiệm. Lưu riêng kết quả vỏ, thịt và toàn quả nếu có. Không gán kết quả mẫu gộp cho từng vị trí cắm. Giá trị dưới LOQ phải được đánh dấu riêng.</li>
+<li><b>Đánh giá độc lập.</b> Khi có đủ cặp dữ liệu, tách tập thử theo quả và theo lô. Kiểm tra nhiễu do giống, độ chín, nhiệt độ và các chất khác. Muốn nhận diện chất riêng, cần đầu đo chọn lọc và phép đo hóa học tham chiếu. Không dùng một đường cong tái dựng để suy ra nồng độ.</li></ol>
+<h3>Đo với cặp Jumper THT 0,64 mm hiện có</h3>
+<p>Đo phần kim thực sự lộ ra. Nếu dài 6–8 mm, có thể dùng cữ 5 mm và hai lỗ cách nhau hai bước, tương đương 5,08 mm từ tâm đến tâm. Đây là phương án để lặp lại cách cắm. Với hai lỗ liền kề, chọn 2,54 mm. Nếu giữ rời, đo khoảng cách bằng thước. Không quy đổi dải Roy theo tỷ lệ đường kính hoặc độ sâu.</p>
+<p><a href="https://doi.org/10.1080/10942912.2017.1300810">Freeborn, Elwakil và Maundy (2017)</a> nghiên cứu bốn giống táo, phát hiện R₀ và R₁ biến thiên mạnh theo vị trí điện cực. <a href="https://doi.org/10.21273/HORTSCI.35.1.104">HortScience 35, 104</a> cũng ghi nhận ảnh hưởng của dập mô, giống và nhiệt độ. Các nguồn này không cung cấp ngưỡng thuốc cho Jumper THT.</p>
+<p>Web tính trung vị mỗi phiên 15 giây. Đo ba vị trí quanh quả, giữ mã quả, đổi ghi chú. So sánh với các mã quả khác trong cùng nhóm, cùng bộ que, độ sâu, khoảng cách và trạng thái hiệu chỉnh. Với ba mã khác trở lên, web hiển thị khoảng tứ phân vị của các trung vị theo quả. Đây là mô tả nhóm nhỏ, chưa được xác nhận âm tính.</p>
+<p><b>Que đồng hồ vạn năng</b> dùng được để kẹp thử điện trở. Đầu côn làm diện tích tiếp xúc thay đổi theo độ sâu. Muốn đo thử, rút cả hai dây khỏi đồng hồ, nối riêng E1–E2 và ghi thành bộ dữ liệu khác. Không ăn quả đã đo. Thu gom đầu nhọn an toàn.</p>
+<div class="download"><a href="mau-doi-chieu.csv" download>Tải mẫu nhập đối chiếu</a><a href="index.html#do">Mở bàn đo</a></div>
+</section>
+</article></body></html>

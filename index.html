@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#073f40">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>TáoLab · Trạm đo trở kháng táo</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="lab.css">
+<link rel="stylesheet" href="studio.css">
+<script src="protocol.js" defer></script>
+<script src="reference.js" defer></script>
+<script src="app.js" defer></script>
+<script src="compare.js" defer></script>
+<script src="lab-core.js" defer></script>
+<script src="lab.js" defer></script>
+<script src="charts.js" defer></script><script src="scope.js" defer></script><script src="self.js" defer></script><script src="studio.js" defer></script></head>
+<body>
+<header><div class="wrap bar">
+<a href="#do" class="brand"><img src="logo.svg" alt="" width="39" height="39">Táo<span>Lab</span></a>
+<nav aria-label="Trang chính"><a href="#do">Bàn đo</a><a href="#lo-mau">Lô táo</a><a href="#nhat-ky">Nhật ký</a><a href="#kiem-nghiem">Phiếu (tùy chọn)</a><a href="#du-lieu">Tham khảo</a></nav>
+<button id="connect" class="primary"><i data-i="bt"></i><span>Kết nối thiết bị</span></button>
+</div></header>
+<main class="wrap">
+<div id="error" role="alert" hidden></div>
+<section id="do">
+<div class="intro"><div><div class="eyebrow">THỰC NGHIỆM &nbsp; / &nbsp; ESP32</div><h1>Bàn đo trở kháng</h1></div><div class="time"><i data-i="clock"></i><span id="clock"></span><small>GMT+7</small></div></div>
+<div class="quick"><a href="#lo-mau" id="openPlan"><span class="quickicon">▦</span><span><b id="planLabel">Lập danh sách 8–12 quả</b><small id="planSub">Chọn giống và mã quả trước khi đo</small></span><strong>→</strong></a><a href="doi-chieu.html" target="_blank" rel="noopener"><span class="quickicon">∿</span><span><b>Hướng dẫn đo tại bàn</b><small>Cách đặt que và nối máy hiện sóng</small></span><strong>↗</strong></a></div>
+<div class="grid">
+<aside class="card settings">
+<h2><i data-i="tune"></i>Thiết lập mẫu</h2>
+<div class="setupPair"><div><label for="fruit">Loại mẫu</label><div class="select"><select id="fruit"></select><i data-i="chev"></i></div></div>
+<div><label for="code">Mã mẫu</label><input id="code" maxlength="40" placeholder="Ví dụ A01" autocomplete="off"></div></div>
+<div id="routeSample" hidden><b id="routeTitle"></b><button type="button" id="unlink">Bỏ chọn</button></div>
+<div hidden id="bench">
+<label for="nominal">Giá trị điện trở (Ω)</label><input id="nominal" type="number" min="100" max="120000" step="1" value="1000">
+<p id="deviation">Kẹp tải đã biết vào hai que.</p><p class="lab-sub">Bấm Lưu mẫu để ghép với số đo máy hiện sóng. Nếu bỏ trống mã, web dùng trị số tải.</p>
+<button id="calibrate" class="outline" disabled>Hiệu chỉnh qua USB</button>
+<button id="resetCal" class="link" disabled>Xóa hiệu chỉnh</button>
+</div>
+
+<div id="appleTools">
+<label for="probeType">Cặp điện cực</label>
+<select id="probeType"><option value="tht">Jumper THT · 0,64 mm</option><option value="dmm">Que đồng hồ · thử riêng</option><option value="roy">Inox · 0,28 mm (Roy)</option><option value="other">Que khác</option></select>
+<div id="pitchTools"><span>Số bước giữa hai tâm trên cữ 2,54 mm</span><div><button type="button" data-gap="2.54">1 bước</button><button type="button" data-gap="5.08">2 bước</button><button type="button" data-gap="7.62">3 bước</button></div></div>
+<div class="pair"><div><label for="gap">Cách tâm (mm)</label><input id="gap" type="number" min="0.1" max="150" step="0.01" placeholder="Chưa rõ"></div><div><label for="depth">Độ sâu (mm)</label><input id="depth" type="number" min="0.1" max="100" step="0.01" placeholder="Chưa rõ"></div></div>
+<p id="probeHint"></p><div class="batch"><label for="batch">Lô và giống táo</label><input id="batch" maxlength="38" placeholder="Ví dụ Lô 1 · Fuji"></div>
+<div class="setupPair siteRow"><div id="sitePicker"><label for="site">Vị trí đo</label><select id="site"><option value="">Tự do</option><option value="1">Vị trí 1</option><option value="2">Vị trí 2</option><option value="3">Vị trí 3</option></select></div>
+<div><label for="note">Ghi chú</label><input id="note" placeholder="Nhiệt độ, vỏ…" maxlength="80"></div></div>
+<button id="timed" class="primary" disabled>Ghi 15 giây</button><p id="timedHint"></p></div>
+<details id="analytes"><summary>Nhãn nghiên cứu trên OLED</summary><p>Đổi nhãn để ghi chú mục tiêu. Mạch luôn đo trở kháng ở 1 kHz.</p><div id="options" role="group" aria-label="Nhãn nghiên cứu"></div>
+<div class="study-field"><label for="studyRole">Vai trò của quả nếu có phiếu</label>
+<select id="studyRole"><option value="explore">Khảo sát</option><option value="check">Kiểm tra độc lập</option><option value="control">Đối chứng</option></select><small>Chọn trước khi đo. Dùng lô khác để kiểm tra độc lập.</small></div></details>
+<button id="guide" class="link"><i data-i="info"></i> Hướng dẫn đặt que đo</button></aside>
+<div class="right">
+<div class="instrument"><div class="instrument-grid"></div>
+<div class="row"><div id="sample"></div><span class="badge" id="state" role="status">Chưa kết nối</span></div>
+<div class="hero"><div><div class="metric">Độ lớn trở kháng |Z|</div><div class="big"><b id="z">—</b> <span>kΩ</span></div><div id="quality">Kết nối ESP32 để nhận số đo</div></div>
+<div class="fruitArt" aria-hidden="true"><img alt="" src="fruit.svg"></div></div>
+<div class="vals"><div>Vin <small>p-p</small><b id="vin">—</b></div><div>Vout <small>p-p</small><b id="vout">—</b></div><div>Pha ước tính<b id="phase">—</b></div><div>Tần số đặt<b>1 kHz</b></div></div>
+</div>
+<div class="card" id="afterMeasure" hidden><div><small>PHIÊN VỪA GHI</small><b id="lastRun"></b></div><div class="actions"><button class="outline" id="addScope">Thêm số đo máy hiện sóng</button><button class="primary" id="nextSite">Vị trí tiếp theo →</button></div></div>
+<div class="notice"><i data-i="info"></i><div><span id="limit"></span><a id="goLab" href="#lo-mau">So sánh các quả trong lô →</a></div></div>
+</div></div>
+<div class="chart card"><div class="row"><h2><i data-i="wave"></i>Diễn biến |Z| · kΩ</h2><select id="window" aria-label="Thời gian xem"><option value="30">30 giây</option><option value="60">1 phút</option><option value="180">3 phút</option></select></div>
+<div class="plot"><canvas id="live" role="img" aria-label="Đồ thị trở kháng thực theo thời gian"></canvas><span id="empty">Chờ số đo hợp lệ từ mạch</span></div>
+<div class="row bottom"><div id="board">OLED chưa đồng bộ</div><div class="actions"><button class="outline" id="save" disabled>Lưu mẫu</button><button class="primary" id="record" disabled><i data-i="dot"></i>Ghi liên tục</button></div></div>
+</div>
+<div class="card compare" id="compare"><div class="row"><h2>So sánh các lần cắm · 1 kHz</h2><a href="#du-lieu">Xem mô hình ↗</a></div>
+<div class="comparison"><div><small id="baseLabel"></small><strong id="baseValue"></strong><p id="baseText"></p></div>
+<div><small id="runName">Phiên đo 15 giây</small><strong id="runValue">Chưa ghi</strong><p id="runText">Cắm hai kim cố định. Khi tín hiệu ổn định, ghi 15 giây để xem trung vị, độ dao động và so sánh với mô hình.</p></div></div>
+<p class="boundary">Chỉ so sánh trở kháng. Dải điện của kim Roy không áp dụng cho Jumper hoặc que đồng hồ. Không dùng để xác nhận loại quả, dư lượng hoặc mức độ an toàn.</p></div>
+<div class="card chart scope">
+<div class="row"><h2><i data-i="wave"></i>Dạng sóng đo được</h2><button class="outline" id="scopeCSV" disabled>Lưu sóng CSV</button></div>
+<div class="plot"><canvas id="scope" role="img" aria-label="Điện áp GPIO35 và GPIO34 theo pha trong một chu kỳ"></canvas><span id="scopeEmpty">Chờ hai kênh ADC</span></div>
+<p class="caption"><strong>Vin · GPIO35</strong> &nbsp; <b>Vout · GPIO34</b> &nbsp; Điện áp gồm mức DC (V). Trung bình theo 16 khoảng pha trong một chu kỳ 1 ms, không phải ảnh chụp máy hiện sóng.</p>
+</div>
+</section>
+<section id="lo-mau" hidden>
+<div class="intro"><div><div class="eyebrow">THỰC NGHIỆM · TÁO</div><h1>Lô táo</h1></div><div class="actions"><button id="planPrint" class="outline">In nhãn và bảng đo</button><button id="planCSV" class="primary">Xuất CSV lô</button></div></div>
+<div class="card studyCard"><div class="row"><h2>Danh sách quả</h2><span id="studyProgress"></span></div>
+<p>Mỗi giống có 4 mã quả. Chọn một mã và ghi 15 giây ở mỗi vị trí. Bạn có thể so sánh các quả ngay cả khi chỉ có mạch và hai que.</p>
+<div class="studyConfig"><label>Số giống<select id="types"><option value="2">2 giống · 8 quả</option><option value="3">3 giống · 12 quả</option></select></label><label>Đợt đo<input id="seriesName" maxlength="18" placeholder="Tên đợt đo"></label><label>Giống A<input id="varA" maxlength="16" placeholder="Ghi tên giống"></label><label>Giống B<input id="varB" maxlength="16" placeholder="Ghi tên giống"></label><label id="varCBox" hidden>Giống C<input id="varC" maxlength="16" placeholder="Ghi tên giống"></label><button class="primary" id="planSave">Lưu lô</button></div>
+<p class="lab-sub" id="planHint">Dùng tên đợt mới khi đổi lô, cặp que, nhiệt độ hoặc hiệu chỉnh. Giữ lại tên đợt và tên giống để mở lại lô.</p>
+<div id="lotTitle"></div><div id="fruitList"></div><div id="stickerList"></div></div>
+<div class="card studyCard" id="selfStudy"><div class="row"><h2><i data-i="wave"></i>Kết quả tự đo</h2><div class="actions"><select id="studyProbe" aria-label="Bộ que và cấu hình"></select><select id="studyMetric" aria-label="Đại lượng"><option value="z">Trở kháng · kΩ</option><option value="phase">Pha · độ</option></select></div></div>
+<p id="selfHint"></p><div id="selfPlot"></div><div class="scroll" id="selfTable"></div><div class="studyBottom"><p id="selfNote"></p><button class="outline" id="selfCSV" disabled>Tải tóm tắt từng quả</button></div></div>
+<div class="notice"><i data-i="info"></i><span>Thể tích tính bằng mL không cho biết dư lượng tính bằng mg/kg. Không tự pha hoặc bơm thuốc vào quả. Sự khác nhau giữa các quả có thể do độ chín, nhiệt độ hoặc tiếp xúc que. <a href="doi-chieu.html" target="_blank" rel="noopener">Xem quy trình ↗</a></span></div>
+<div class="card studyCard" id="scopeEntry"><div class="row"><h2>Máy hiện sóng ngoài</h2><a href="doi-chieu.html#scope" target="_blank" rel="noopener">Cách nối CH1 và CH2 ↗</a></div>
+<p>Nhập số hiển thị trên máy hoặc nhập tệp CSV có ba cột thời gian (s), CH1 (V), CH2 (V). Ghép vào đúng phiên đã lưu. Giá trị từ CSV là đỉnh–đỉnh của dữ liệu thô.</p>
+<label for="scopePick">Phiên tương ứng</label><select id="scopePick"></select>
+<div class="scopeFields"><label>Tần số CH1 (Hz)<input inputmode="decimal" id="externalHz" placeholder="Hz"></label><label>Vin · CH1 (Vpp)<input inputmode="decimal" id="externalIn" placeholder="V"></label><label>Vout · CH2 (Vpp)<input inputmode="decimal" id="externalOut" placeholder="V"></label><label>Pha CH2 so với CH1 (°)<input inputmode="decimal" id="externalPhase" placeholder="Tùy chọn"></label></div>
+<div class="scopeFields more"><label>Ghi chú máy hoặc tên ảnh<input maxlength="120" id="externalNote" placeholder="Tên ảnh màn hình, thang đo…"></label><label>CSV dạng sóng (tùy chọn)<input id="externalFile" type="file" accept=".csv,.txt,text/csv,text/plain"></label></div>
+<p id="externalStatus" role="status"></p><div class="actions"><button class="primary" id="saveExternal">Lưu cùng phiên</button><button class="outline" id="exportExternal">Xuất CSV đối chiếu</button><button class="link" id="deleteExternal" hidden>Xóa số đo ngoài</button></div>
+<div id="externalTable" class="scroll"></div></div>
+</section>
+<section id="nhat-ky" hidden>
+<div class="intro"><div><div class="eyebrow">Bộ nhớ trình duyệt</div><h1>Nhật ký đo</h1></div><button id="csv" class="primary"><i data-i="down"></i> Xuất CSV</button></div>
+<div class="card history"><div class="row"><h2>Đối chiếu 15 giây</h2><div class="actions"><a href="#kiem-nghiem">Ghép phiếu</a><button class="outline" id="summaryCsv">Tải tóm tắt</button></div></div><p>Hiển thị 25 phiên gần nhất. Mỗi dòng là một lần cắm. Các lần đọc trong cùng phiên không phải các mẫu quả độc lập.</p><div class="scroll"><table><thead><tr><th>Giờ · GMT+7</th><th>Mã</th><th>Ghi chú</th><th>Loại que</th><th>Cách / sâu (mm)</th><th>Số hợp lệ</th><th>Trung vị kΩ</th><th>Q1–Q3 kΩ</th><th>Pha (°)</th></tr></thead><tbody id="runs"></tbody></table></div></div>
+<div class="card history"><div class="row"><div><b id="count"></b><p>Lưu cục bộ trên trình duyệt này. Xuất CSV trước khi xóa dữ liệu trang.</p></div><button id="clear" class="link">Xóa nhật ký</button></div>
+<div class="scroll"><table><thead><tr><th>Giờ đo · GMT+7</th><th>Mẫu</th><th>Loại</th><th>Mục tiêu</th><th>|Z| (kΩ)</th><th>Pha (°)</th><th>Vin / Vout (mVpp)</th><th>Trạng thái</th></tr></thead><tbody id="rows"></tbody></table></div><div class="row pages"><button id="prev" class="outline">Trang trước</button><span id="page"></span><button id="next" class="outline">Trang sau</button></div></div>
+</section>
+<section id="kiem-nghiem" hidden aria-labelledby="labTitle">
+<div class="intro"><div><div class="eyebrow">Tùy chọn · Chỉ dùng khi có phiếu</div><h1 id="labTitle">Phiếu kiểm nghiệm</h1></div>
+<div class="actions"><button class="outline" id="labExport" disabled>Xuất CSV ghép</button><button class="primary" id="labNew" disabled>＋ Ghép phiếu</button></div></div>
+<div id="labMessage" role="status" hidden></div>
+<div id="labStart" class="card lab-start"><div><h2 id="startTitle">Đang đọc nhật ký trên máy…</h2><p id="startText"></p><a href="#do" id="startAction">Mở bàn đo →</a></div>
+<div class="mini-guide"><div><b>1</b> Đo từng quả</div><div><b>2</b> Đối chiếu mã</div><div><b>3</b> Nhập phiếu</div></div></div>
+<div class="lab-note" id="labSafety">Nếu chỉ có mạch và que, hãy xem <a href="#lo-mau">Kết quả tự đo</a>. Nếu có phiếu đúng quả, nhập riêng từng chất như acetamiprid và buprofezin. Không dùng thể tích dung dịch hay phiếu gộp nhiều quả.</div>
+<div id="labEditor" hidden class="card">
+<form id="labForm" novalidate>
+<div class="row"><h2 id="editTitle">Ghép phiếu mới</h2><button id="labCancel" type="button" class="link">Hủy</button></div>
+<div class="lab-split"><div class="lab-side"><h3>1. Chọn lần đo</h3>
+<label for="labSearch">Tìm mã quả, nhóm hoặc vị trí</label><input type="search" id="labSearch" placeholder="Ví dụ TAO-01" autocomplete="off">
+<label for="labPick">Mẫu đã lưu trên bàn đo</label><select id="labPick"></select>
+<div id="labSelection"></div>
+<div id="labChoices"></div><p class="lab-sub" id="selectionHelp">Chỉ ghép các vị trí của cùng một quả. Mỗi quả đóng góp một điểm trên đồ thị.</p>
+<label for="labConfirm">Nhập lại mã quả trên bàn đo</label><input id="labConfirm" maxlength="40" autocomplete="off" placeholder="Mã quả đã đối chiếu">
+<label class="lab-check"><input type="checkbox" id="labSame"><span>Tôi đã kiểm tra mã, đúng quả và đúng phần mẫu. Phiếu này không phải kết quả gộp nhiều quả.</span></label></div>
+<div class="lab-fields"><h3>2. Nhập nguyên kết quả trên phiếu</h3>
+<p class="lab-sub">Dùng dấu phẩy hoặc dấu chấm cho phần thập phân. Không dùng dấu phân cách hàng nghìn.</p>
+<div class="lab-grid">
+<label>Phòng thử nghiệm<input id="labName" maxlength="120" required></label>
+<label>Số phiếu<input id="labNumber" maxlength="120" required></label>
+<label>Mã mẫu trên phiếu<input id="labSample" maxlength="120" required></label>
+<label>Ngày phát hành<input id="labDate" type="date" required></label>
+<label>Chất phân tích<select id="labAnalyte"></select></label>
+<label>Phần mẫu<select id="labMatrix"><option value="">Chọn theo phiếu</option></select></label>
+<label>Phương pháp<input id="labMethod" maxlength="120" placeholder="Ví dụ LC–MS/MS" required></label>
+<label>Nhóm nghiên cứu<input id="labSeries" maxlength="120" placeholder="Ví dụ Fuji mùa 1" required></label>
+<p class="lab-sub wide">Dùng cùng tên nhóm nghiên cứu cho các lô cần so sánh. Ở bàn đo, ghi tên nhóm so sánh riêng cho mỗi lô.</p>
+<label>Cách ghi kết quả<select id="labState"><option value="">Chọn theo phiếu</option></select></label>
+<label>Đơn vị<select id="labUnit"></select></label>
+<label id="valueLabel">Kết quả<input id="labValue" inputmode="decimal" autocomplete="off"></label>
+<label id="uncertaintyLabel">Độ không đảm bảo (nếu có)<input id="labUncertainty" inputmode="decimal"></label>
+<label>Giới hạn phát hiện · LOD<input id="labLod" placeholder="Nếu phiếu có ghi" inputmode="decimal"></label>
+<label>Giới hạn định lượng · LOQ<input id="labLoq" placeholder="Nếu phiếu có ghi" inputmode="decimal"></label>
+<p class="wide lab-sub" id="labPreview" aria-live="polite"></p>
+<label class="wide">Ghi chú (tùy chọn)<textarea id="labNotes" rows="2" maxlength="600" placeholder="Tình trạng vỏ, giống, nhiệt độ, ghi chú của phòng thử nghiệm…"></textarea></label>
+<label class="wide">Đính kèm phiếu (tùy chọn)<input id="labFile" type="file" accept="application/pdf,image/png,image/jpeg"></label>
+<p class="lab-sub wide" id="fileNote">PDF, JPG hoặc PNG tối đa 10 MB. Web lưu tệp cục bộ, bạn nhập số liệu theo phiếu.</p>
+<label class="lab-check wide" id="labRemoveLabel" hidden><input type="checkbox" id="labRemoveFile">Bỏ tệp cũ khi lưu</label>
+</div></div></div>
+<div class="row lab-submit"><div id="labProblem" role="alert"></div><button type="submit" class="primary" id="labSubmit">Lưu kết quả ghép</button></div>
+</form></div>
+<div class="card lab-block" id="labSaved" hidden><div class="row"><h2>Kết quả đã ghép</h2><input aria-label="Tìm phiếu đã ghép" type="search" id="labFilter" placeholder="Tìm mã quả, số phiếu hoặc chất"></div><div id="labRows"></div></div>
+<div class="card lab-block" id="labGraph"><div class="row"><h2>Đồ thị đối chiếu</h2><select id="labMetric" aria-label="Tín hiệu đo"><option value="z">Trở kháng · kΩ</option><option value="phase">Pha · độ</option></select></div>
+<label for="labGroup">Cùng giống (nếu đã khai báo), nhóm nghiên cứu, chất, phần mẫu, phương pháp, phòng thử nghiệm và cấu hình que</label><select id="labGroup"></select>
+<p class="lab-sub" id="labGroupInfo"></p><div id="labStats"></div>
+<div class="lab-plot"><canvas id="labCanvas" role="img" aria-label="Đồ thị đáp ứng điện theo nồng độ trên phiếu"></canvas><div id="labEmpty">Chưa có kết quả định lượng để vẽ đồ thị.</div></div>
+<div class="lab-legend"><span>Quả khảo sát</span><span>Quả kiểm tra</span><span>Xu hướng khảo sát</span></div>
+<div id="labModel"></div><p id="labExclusions" class="lab-sub"></p>
+<details><summary>Cách đọc và điều kiện vẽ đường xu hướng</summary>
+<p>Trục ngang là kết quả phòng thử nghiệm. Trục dọc là trung vị của các lần đo 15 giây trên cùng quả. Mỗi quả chỉ có một điểm cho từng chất và phần mẫu. Mẫu đối chứng, ND, dưới LOD và dưới LOQ vẫn được lưu riêng, không thay bằng 0.</p>
+<p>Chỉ dùng phiên đã hoàn tất, có hiệu chỉnh, nhóm so sánh, thông tin que và độ sâu. Đường thẳng mô tả dữ liệu khảo sát khi có ít nhất 4 quả ở 3 mức định lượng khác nhau và tín hiệu có biến thiên. Đây là quy ước hiển thị của web, chưa đủ để xác nhận phương pháp.</p>
+<p>Chọn quả kiểm tra trước khi đo và dùng lô riêng. Mã quả chỉ có ý nghĩa trong lô tương ứng. Sai số kiểm tra tính trong khoảng nồng độ khảo sát, theo đơn vị kΩ hoặc độ. Không đảo đường hồi quy để suy nồng độ. R² cao cũng không chứng minh máy nhận diện riêng chất này.</p>
+</details></div>
+<p class="lab-privacy">Phiếu và tệp đính kèm lưu trong trình duyệt theo tên miền. Với phiếu nhạy cảm, dùng bản cục bộ riêng. CSV ghép gồm dữ liệu và tên tệp, không chứa tệp gốc. Giữ bản gốc riêng trước khi xóa dữ liệu trang. <a href="doi-chieu.html" target="_blank" rel="noopener">Hướng dẫn đối chiếu ↗</a></p>
+</section>
+<section id="du-lieu" hidden>
+<div class="intro"><div><div class="eyebrow">Tham khảo khoa học</div><h1>Trở kháng của táo</h1></div><a href="nghien-cuu.html" target="_blank" rel="noopener" class="outline">Bài báo và kết quả ↗</a></div>
+<div class="card research"><div class="row"><h2>Phổ trở kháng</h2><select id="source" aria-label="Nghiên cứu"><option value="roy">Kim cắm · Roy 2020</option><option value="kluza">Điện cực dán · Kluza 2025</option></select></div>
+<p id="summary"></p><div class="plot ref"><canvas id="bode" role="img" aria-label="Phổ trở kháng tham khảo theo tần số"></canvas></div>
+<div class="row"><div id="legend"></div><a class="link" id="download" download>Tải bảng CSV ↓</a></div></div>
+<div class="card research"><h2>Đối chiếu hóa học</h2><p>Trong gói có acetamiprid và buprofezin, hai hoạt chất thay đổi cùng nhau. Chỉ từ kΩ không thể tách riêng tác động của chúng. Mạch này chỉ đo đáp ứng điện của mẫu và điện cực. Không có ngưỡng kΩ xác nhận dư lượng hoặc độ an toàn.</p>
+<div class="refs"><div><b>Acetamiprid</b><p>0,011–0,054 mg/kg trong các mẫu phát hiện bằng LC–MS/MS. Đây là kết quả của một nghiên cứu riêng.</p><a href="https://doi.org/10.3390/foods13193186" target="_blank" rel="noopener">Odabas và cộng sự, 2024 ↗</a></div>
+<div><b>Formaldehyde</b><p>133,12 ± 4,20 ng/g ở mẫu táo xanh bằng SPME–GC–MS. Formaldehyde có thể có tự nhiên trong thực phẩm.</p><a href="https://doi.org/10.5487/TR.2015.31.3.273" target="_blank" rel="noopener">Jeong và cộng sự, 2015 ↗</a></div></div></div>
+</section>
+<noscript>Hãy bật JavaScript để sử dụng bàn đo.</noscript>
+</main>
+<footer class="wrap"><a href="doi-chieu.html" target="_blank" rel="noopener">Hướng dẫn thực nghiệm ↗</a><span>TáoLab · Dữ liệu lưu tại trình duyệt này</span><a href="https://github.com/phucphamhuyminhphuc-byte/taolab" target="_blank" rel="noopener">GitHub ↗</a><a href="nghien-cuu.html" target="_blank" rel="noopener">Nguyên lý và nguồn dữ liệu ↗</a></footer>
+<dialog id="modal"><form method="dialog" id="closeForm"><button aria-label="Đóng" value="cancel">×</button></form><div id="content"></div></dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
