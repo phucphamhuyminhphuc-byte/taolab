@@ -10,18 +10,18 @@
 <link rel="icon" href="logo.svg">
 <link rel="stylesheet" href="styles.css">
 <link rel="stylesheet" href="lab.css">
-<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="spectrum.css">
 <script src="protocol.js" defer></script>
 <script src="reference.js" defer></script>
 <script src="app.js" defer></script>
 <script src="compare.js" defer></script>
 <script src="lab-core.js" defer></script>
 <script src="lab.js" defer></script>
-<script src="charts.js" defer></script><script src="scope.js" defer></script><script src="self.js" defer></script><script src="studio.js" defer></script></head>
+<script src="charts.js" defer></script><script src="scope.js" defer></script><script src="self.js" defer></script><script src="studio.js" defer></script><script src="spectrum-core.js" defer></script><script src="spectrum.js" defer></script></head>
 <body>
 <header><div class="wrap bar">
 <a href="#do" class="brand"><img src="logo.svg" alt="" width="39" height="39">Táo<span>Lab</span></a>
-<nav aria-label="Trang chính"><a href="#do">Bàn đo</a><a href="#lo-mau">Lô táo</a><a href="#nhat-ky">Nhật ký</a><a href="#kiem-nghiem">Phiếu (tùy chọn)</a><a href="#du-lieu">Tham khảo</a></nav>
+<nav aria-label="Trang chính"><a href="#do">Bàn đo</a><a href="#pho">Đa tần</a><a href="#lo-mau">Lô táo</a><a href="#nhat-ky">Nhật ký</a><a href="#kiem-nghiem">Phiếu</a><a href="#du-lieu">Nguồn</a></nav>
 <button id="connect" class="primary"><i data-i="bt"></i><span>Kết nối thiết bị</span></button>
 </div></header>
 <main class="wrap">
@@ -50,8 +50,8 @@
 <p id="probeHint"></p><div class="batch"><label for="batch">Lô và giống táo</label><input id="batch" maxlength="38" placeholder="Ví dụ Lô 1 · Fuji"></div>
 <div class="setupPair siteRow"><div id="sitePicker"><label for="site">Vị trí đo</label><select id="site"><option value="">Tự do</option><option value="1">Vị trí 1</option><option value="2">Vị trí 2</option><option value="3">Vị trí 3</option></select></div>
 <div><label for="note">Ghi chú</label><input id="note" placeholder="Nhiệt độ, vỏ…" maxlength="80"></div></div>
-<button id="timed" class="primary" disabled>Ghi 15 giây</button><p id="timedHint"></p></div>
-<details id="analytes"><summary>Nhãn nghiên cứu trên OLED</summary><p>Đổi nhãn để ghi chú mục tiêu. Mạch luôn đo trở kháng ở 1 kHz.</p><div id="options" role="group" aria-label="Nhãn nghiên cứu"></div>
+<button id="timed" class="primary" disabled>Ghi 15 giây</button><p id="timedHint"></p><a class="spectrumLink" href="#pho">Quét đa tần tại vị trí này →</a></div>
+<details id="analytes"><summary>Nhãn nghiên cứu trên OLED</summary><p>Đổi nhãn để ghi chú mục tiêu. Bàn đo dùng 1 kHz. Mục Đa tần quét riêng 6 tần số.</p><div id="options" role="group" aria-label="Nhãn nghiên cứu"></div>
 <div class="study-field"><label for="studyRole">Vai trò của quả nếu có phiếu</label>
 <select id="studyRole"><option value="explore">Khảo sát</option><option value="check">Kiểm tra độc lập</option><option value="control">Đối chứng</option></select><small>Chọn trước khi đo. Dùng lô khác để kiểm tra độc lập.</small></div></details>
 <button id="guide" class="link"><i data-i="info"></i> Hướng dẫn đặt que đo</button></aside>
@@ -79,6 +79,19 @@
 <p class="caption"><strong>Vin · GPIO35</strong> &nbsp; <b>Vout · GPIO34</b> &nbsp; Điện áp gồm mức DC (V). Trung bình theo 16 khoảng pha trong một chu kỳ 1 ms, không phải ảnh chụp máy hiện sóng.</p>
 </div>
 </section>
+<section id="pho" hidden>
+<div class="intro"><div><div class="eyebrow">ESP32 · HAI ĐIỆN CỰC</div><h1>Quét đa tần</h1></div><div class="actions"><a class="outline" href="#do">Thiết lập mẫu</a><button id="sweepCSV" class="primary" disabled>Xuất CSV phổ</button></div></div>
+<div class="scanDeck"><div class="scanHead"><div><span class="scanKicker">MẪU ĐANG CHỌN</span><h2 id="scanName">Táo</h2><p id="scanMeta"></p></div><button id="scanGo" disabled>Quét 6 tần số</button></div>
+<div id="scanTrack" aria-label="Các bước quét"></div><p id="scanMessage" role="status" aria-live="polite"></p></div>
+<div id="scanAlert" role="alert" hidden></div>
+<div class="card scanSheet"><div class="row"><h2><i data-i="wave"></i>Phổ trở kháng</h2><select id="scanPick" aria-label="Chọn lần quét"></select></div>
+<p id="scanStamp"></p><div class="scanStats"><div>Điểm hợp lệ<strong id="scanN">—</strong></div><div>Trôi |Z| tại 1 kHz<strong id="scanDrift">—</strong></div><div>|Z| 125 Hz / 2 kHz<strong id="scanRatio">—</strong></div></div>
+<div class="scanPlots"><div><b>Độ lớn |Z| · kΩ</b><canvas id="scanZ" aria-label="Trở kháng theo tần số tại 6 tần số" role="img"></canvas></div><div><b>Góc pha · °</b><canvas id="scanPhase" aria-label="Pha ước tính theo tần số" role="img"></canvas></div></div>
+<p style="margin:0 0 13px">Trục ngang theo Hz. Điểm vuông dùng hệ số hiệu chỉnh 1 kHz. Đường đứt nối các điểm khác cách hiệu chỉnh nên có thể có độ lệch do mạch.</p>
+<div class="scroll"><table><thead><tr><th>Bước</th><th>Hz</th><th>Hợp lệ</th><th>|Z| · kΩ</th><th>Pha · °</th><th>Vin / Vout · mVpp</th><th>Độ trải</th><th id="scanExtra">Tín hiệu</th></tr></thead><tbody id="scanRows"></tbody></table></div>
+<div class="scanFoot"><p id="scanVerdict"></p><button id="scanDelete" class="link" disabled>Xóa lần quét này</button></div></div>
+<div class="notice neutral"><i data-i="info"></i><div><b>Đây là phép đo điện của mẫu và hai tiếp điểm.</b> Chưa có phép thử chọn lọc để xác định thuốc trừ sâu. Không dùng phổ này để kết luận có thuốc, vượt ngưỡng hoặc ăn được.</div></div>
+<details class="card scanHow"><summary>Hướng dẫn quét trên mạch hiện tại</summary><ol><li>Chọn loại mẫu, mã và cấu hình ở <a href="#do">Bàn đo</a>. Khi kiểm tra mạch, chọn Điện trở chuẩn và nhập đúng trị số. Với táo, chọn mã từ <a href="#lo-mau">Lô táo</a>, chọn vị trí và nhập khoảng cách cùng độ sâu thực tế.</li><li>Giữ hai que cố định, chờ tín hiệu ổn định rồi quét. Mạch đọc 5 lần mỗi bước, lấy trung vị nếu có ít nhất 4 lần hợp lệ. Quét xong tự trở về 1 kHz. Muốn có cả nhật ký 15 giây, thực hiện hai phép đo lần lượt khi chưa di chuyển que.</li><li>1 kHz được đo ở đầu và cuối để kiểm tra trôi tiếp xúc. Đồ thị dùng lần đầu. Độ trải là (lớn nhất − nhỏ nhất) / trung vị trong một bước. Tỷ số chỉ hiện khi đủ dữ liệu, độ trôi không quá 5% và độ trải từng bước không quá 10%. Đây là quy ước kiểm tra độ ổn định điện.</li><li>Hệ số hiệu chỉnh cũ chỉ áp dụng ở 1 kHz. Các tần số khác dùng thông số danh định của mạch. Pha là ước tính. Dùng điện trở để kiểm tra trước khi so sánh các quả. Không dùng khoảng trở kháng ở 1 kHz làm chuẩn cho các tần số khác.</li><li>Dữ liệu quét được lưu riêng tại trình duyệt. Xuất CSV để giữ bản sao. Chế độ này cần firmware TáoLab từ 1.3.</li></ol></details></section>
 <section id="lo-mau" hidden>
 <div class="intro"><div><div class="eyebrow">THỰC NGHIỆM · TÁO</div><h1>Lô táo</h1></div><div class="actions"><button id="planPrint" class="outline">In nhãn và bảng đo</button><button id="planCSV" class="primary">Xuất CSV lô</button></div></div>
 <div class="card studyCard"><div class="row"><h2>Danh sách quả</h2><span id="studyProgress"></span></div>

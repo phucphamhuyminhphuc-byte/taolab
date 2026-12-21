@@ -8,7 +8,7 @@ document.querySelectorAll("[data-i]").forEach(i=>i.innerHTML='<svg viewBox="0 0 
 // Keep the live chart next to the full-height selector on wide screens.
 document.querySelector(".grid").append(document.querySelector(".chart"));
 let fruit=0,target=0,link=null,frame=null,points=[],last=0,recording=false,noticeTimer=0,pending=false,selectedAt=0,busy=false,serialMsg="";
-let run=null, reportSession=null, captureId="";
+let run=null, reportSession=null, captureId="", scanning=false;
 let records=[],page=0,storageOK=true;
 const key="TaoLab-log-1",perPage=30,capacity=15000;
 try{const r=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(r))throw Error();records=r;}catch{storageOK=false;}
@@ -16,9 +16,10 @@ function toast(msg){clearTimeout(noticeTimer);set("toast",msg);$("toast").hidden
 function error(msg=""){set("error",msg);$("error").hidden=!msg}
 function dialog(html){$("content").innerHTML=html;$("modal").showModal()}
 function route(){
- const name=["do","nhat-ky","kiem-nghiem","du-lieu","lo-mau"].includes(location.hash.slice(1))?location.hash.slice(1):"do";
+ const name=["do","nhat-ky","kiem-nghiem","du-lieu","lo-mau","pho"].includes(location.hash.slice(1))?location.hash.slice(1):"do";
  for(const s of document.querySelectorAll("main>section"))s.hidden=s.id!==name;
  for(const a of document.querySelectorAll("nav a"))a.classList.toggle("active",a.hash==="#"+name);
+ if(name==="pho")window.scanUI?.render();
  if(name==="nhat-ky")historyTable();
  if(name==="kiem-nghiem")window.TaoLabUI?.open();
  if(name==="lo-mau")window.studio?.open();
@@ -38,7 +39,7 @@ function choice(){
 }
 function clearSample(){if(link)link.parts=null;scopeData=null;frame=null;points=[];last=0;refresh();redraw()}
 function select(f,t){
- if(recording)return;
+ if(recording||scanning)return;
  if(f!==fruit){window.studio?.unlink();$("code").value="";$("site").value="";$("note").value="";$("batch").value="";$("studyRole").value="explore"}
  fruit=f;target=f===5?0:t;choice();clearReport();pending=!!link;selectedAt=Date.now();clearSample();
  if(link)send("S"+fruit+","+target);
@@ -53,11 +54,12 @@ for(const i of [0,1,2,3,4]){
 for(const id of ["code","gap","depth","note","batch"])$(id).onchange=()=>{clearReport();clearSample()};
 $("nominal").oninput=()=>{window.studio?.resetResult();refresh()};
 $("guide").onclick=()=>dialog('<h2>Đặt que và kiểm tra</h2><ol><li>Kiểm tra nguồn và dây khi tắt điện. Không nối 9 V hay chân 6 của 741 trực tiếp vào ESP32.</li><li>Chọn Điện trở chuẩn và thử 1 kΩ, 10 kΩ ở đầu que. Nếu số đo lệch nhiều, kiểm tra nguồn 741 và mức áp GPIO34.</li><li>Que THT lộ 6–8 mm có thể đánh dấu sâu 5 mm. 1 bước tâm là 2,54 mm chỉ khi hai que gắn ở hai lỗ liền kề. Nếu thử que đồng hồ, tháo cả hai dây khỏi đồng hồ, nối riêng vào E1 và E2. Mỗi lần đổi que, kiểm tra lại tải 1 kΩ và 10 kΩ. Không gộp hai bộ dữ liệu. Cố định hai kim song song, không để chạm nhau. Không ăn quả đã dùng thí nghiệm.</li><li>Chọn Táo, nhập mã, chọn nhóm so sánh và ghi 15 giây tại mỗi vị trí. Giữ cùng mã cho các vị trí trên một quả, ghi vị trí trong phần ghi chú. Đổi mã cho quả mới. Tải CSV từ Nhật ký.</li></ol><a href="nghien-cuu.html" target="_blank" rel="noopener">Đọc nguyên lý đo và giới hạn ↗</a>');
-function isFresh(){return link&&frame&&Date.now()-last<2200&&!pending}
+function isFresh(){return !scanning&&link&&frame&&Date.now()-last<2200&&!pending}
 function refresh(){
+ const locked=recording||scanning;
  $("timed").disabled=!isFresh()||!!frame?.status||recording||!storageOK||fruit!==0;
- for(const id of ["gap","depth","note","probeType","batch","studyRole","site","unlink","nextSite"])$(id).disabled=recording;
- for(const b of document.querySelectorAll("[data-gap]"))b.disabled=recording;
+ for(const id of ["gap","depth","note","probeType","batch","studyRole","site","unlink","nextSite"])$(id).disabled=locked;
+ for(const b of document.querySelectorAll("[data-gap]"))b.disabled=locked;
  const f=isFresh()?frame:null,valid=f&&f.status===0;
  const tip=recording?"Giữ yên hai que trong khi ghi.":!link?"Kết nối thiết bị để bắt đầu.":!valid?"Chờ tín hiệu hợp lệ từ mạch.":!$("code").value.trim()?"Nhập mã hoặc chọn quả ở Lô táo.":!$("gap").value||!$("depth").value?"Kiểm tra khoảng cách và độ sâu.":"Chờ số ổn định rồi bấm ghi.";
  if($("timedHint").textContent!==tip)set("timedHint",tip);
@@ -78,11 +80,13 @@ function refresh(){
  $("record").disabled=(!valid&&!recording)||!storageOK;
  $("calibrate").disabled=!(valid&&link.type==="USB"&&fruit===5&&Number.isInteger(ref)&&ref>=900&&ref<=1100&&!recording);
  $("resetCal").disabled=!(link?.type==="USB"&&f?.cal&&!recording);
- $("fruit").disabled=$("code").disabled=$("nominal").disabled=recording;window.studio?.sync();
- for(const b of $("options").children)b.disabled=recording;
+ $("fruit").disabled=$("code").disabled=$("nominal").disabled=locked;window.studio?.sync();
+ for(const b of $("options").children)b.disabled=locked;
+ if(scanning){set("quality","Đang quét đa tần…");set("state","Quét phổ");set("board","Chờ quét xong để đo 1 kHz");}
+ window.scanUI?.sync();
 }
 function receive(f,owner){
- if(!f||owner!==link)return;
+ if(!f||owner!==link||scanning)return;
  if(!owner.ready){
    owner.ready=true;
    send("T"+Math.floor(Date.now()/1000));send("S"+fruit+","+target);
@@ -108,7 +112,7 @@ function send(cmd){
 }
 function lost(owner,reason){
  if(link!==owner)return;
- link=null;pending=false;stop();clearSample();error(reason);if(reason&&owner.close)owner.close().catch(()=>{});
+ link=null;window.scanUI?.lost();pending=false;stop();clearSample();error(reason);if(reason&&owner.close)owner.close().catch(()=>{});
 }
 async function disconnect(){
  const owner=link;if(!owner)return;
@@ -124,7 +128,7 @@ async function bluetooth(){
    const g=await dev.gatt.connect(),s=await g.getPrimaryService(TL.service);
    const rx=await s.getCharacteristic(TL.data),tx=await s.getCharacteristic(TL.control);
    owner.write=async cmd=>tx.writeValueWithResponse(enc.encode(cmd));
-   const onValue=e=>receive(TL.decode(e.target.value),owner);
+   const onValue=e=>{const d=e.target.value;if(d?.byteLength===20&&d.getUint8(0)===163)window.scanUI?.point(TaoSpectrum.decode(d),owner);else receive(TL.decode(d),owner)};
    owner.close=async()=>{rx.removeEventListener("characteristicvaluechanged",onValue);dev.removeEventListener("gattserverdisconnected",onDrop);dev.gatt.disconnect()};
    link=owner;pending=true;selectedAt=Date.now();rx.addEventListener("characteristicvaluechanged",onValue);
    await rx.startNotifications();
@@ -151,6 +155,7 @@ async function serial(){
      for(const s of lines){
        if(s.startsWith("#CAL")){serialMsg=s;toast(s.includes(" OK ")?"Đã hiệu chỉnh bằng tải chuẩn.":"Hiệu chỉnh bị từ chối. Kiểm tra tải và tín hiệu.")}
        if(/^SCP [0-9A-F]{40}/.test(s))scopeReceive(new DataView(Uint8Array.from(s.slice(4,44).match(/../g),n=>parseInt(n,16)).buffer),owner);
+       else if(s.startsWith("SWP "))window.scanUI?.point(TaoSpectrum.parse(s),owner);
        else receive(TL.parseLine(s),owner);
      }
     }

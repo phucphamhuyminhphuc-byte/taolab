@@ -89,7 +89,7 @@ window.addEventListener("resize",redraw);
 document.fonts.ready.then(redraw);
 function tick(){
  set("clock",date(Date.now()));
- if(link&&!isFresh()){stop("Mạch mất tín hiệu. Đã dừng ghi.");refresh()}
+ if(!scanning&&link&&!isFresh()){stop("Mạch mất tín hiệu. Đã dừng ghi.");refresh()}
  if(link?.ready&&Date.now()-link.syncAt>=300000){link.syncAt=Date.now();send("T"+Math.floor(Date.now()/1000))}
  drawLive();drawScope();
 }

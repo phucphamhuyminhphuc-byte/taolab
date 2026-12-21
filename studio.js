@@ -26,7 +26,7 @@
     const matched=[...stats.values()].map(v=>v.fruit.find(x=>same(a,x))).sort((a,b)=>b.n-a.n)[0];
     const ms=pool.filter(s=>same(a,s)&&s.mode==='15 giây'),numbers=new Set(['1','2','3'].filter((_,j)=>matched?.sites[j])),size=numbers.size;
     if(size===3)done++;sites+=size;
-    const b=txt('button','',size===3?'appleSlot complete':'appleSlot');b.type='button';b.disabled=recording;
+    const b=txt('button','',size===3?'appleSlot complete':'appleSlot');b.type='button';b.disabled=recording||scanning;
     const marks=txt('span','','marks');for(const n of ['1','2','3'])marks.append(txt('span',n,numbers.has(n)?'hit':''));
     b.append(txt('b',a.code),marks,txt('small',size===3?'Đã đo đủ 3 vị trí':size?size+'/3 vị trí':'Chưa đo'));
     b.onclick=()=>useApple(a,ms,numbers);group.append(b);
@@ -40,7 +40,7 @@
   set('planSub',plan?'Xem tiến độ và chọn quả tiếp theo':'Mỗi giống 4 quả, mỗi quả 3 vị trí');
  }
  function useApple(a,ms,numbers){
-  if(recording){toast('Kết thúc phiên đang ghi trước khi đổi quả.');return}
+  if(recording||scanning){toast('Kết thúc phiên đang ghi trước khi đổi quả.');return}
   select(0,target);picked=a;fill('code',a.code);fill('batch',a.batch);fill('note','');fill('site',['1','2','3'].find(n=>!numbers.has(n))||'1');fill('studyRole',ms[0]?.role||'explore');
   set('routeTitle',a.code+' · '+a.name);$('routeSample').hidden=false;clearReport();sync();location.hash='do';window.scrollTo({top:0,behavior:'smooth'});
  }
@@ -60,7 +60,7 @@
  }
  function unlink(){resetResult();picked=null;$('routeSample').hidden=true;$('batch').readOnly=$('code').readOnly=false}
  $('unlink').onclick=()=>{unlink();fill('code','');fill('batch','');fill('site','');fill('note','');clearSample();clearReport()};
- function sync(){if(picked){$('code').readOnly=$('batch').readOnly=true} $('planSave').disabled=recording;if(recording)$('nextSite').disabled=true;}
+ function sync(){if(picked){$('code').readOnly=$('batch').readOnly=true} $('planSave').disabled=recording||scanning;if(recording)$('nextSite').disabled=true;}
  function changed(){renderPlan();if(!$('lo-mau').hidden)loadScope(val('scopePick'))}
  function finished(id,complete){lastGood=complete?sessions().find(s=>s.id==='r:'+id):null;$('afterMeasure').hidden=!lastGood;
   if(lastGood){set('lastRun',lastGood.code+' · '+(lastGood.site?'Vị trí '+lastGood.site+' · ':'')+num(lastGood.z/1000,3)+' kΩ');set('nextSite',(!lastGood.site||lastGood.site==='3')?'Về danh sách quả →':'Vị trí tiếp theo →')}

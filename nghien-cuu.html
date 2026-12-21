@@ -28,6 +28,7 @@ article{max-width:920px;margin:auto;padding:27px 0 55px;width:92%}.paper{margin-
 </section>
 <section class="card paper">
 <h2>02 · Đối chiếu mạch và kiểm tra thực tế</h2>
+<p>Chế độ <a href="index.html#pho">Đa tần</a> dùng cùng hai chân đo và đường khuếch đại. Bộ phát đổi số chu kỳ trong khối 512 mẫu tại 64.000 mẫu/s. Mạch lấy tỉ số điện áp phức và tính lại ảnh hưởng của hai tụ tại mỗi tần số. Chỉ 1 kHz có hệ số hiệu chỉnh cũ. Không đọc chênh lệch giữa các tần số như nồng độ hóa chất.</p>
 <p>GPIO25 phát sóng qua DAC, GPIO35 đo ngay trước C1. Rs nối tiếp hai que. Rf nối chân 6 về chân 2 của 741. GPIO34 đo sau C2 và R bảo vệ. R3 song song R4 tương đương khoảng 5 kΩ đối với thành phần AC. Firmware dùng phép chia số phức giữa hai thành phần cơ bản sau khi ước lượng biên độ và pha theo thời điểm lấy mẫu riêng của từng kênh.</p>
 <div class="eq">H₂ = jωR<sub>b</sub>C₂ / (1 + jωR<sub>b</sub>C₂)<br>Z<sub>que</sub> ≈ −K R<sub>f</sub> H₂ Ṽ<sub>in</sub>/Ṽ<sub>out</sub> − R<sub>s</sub> − 1/(jωC₁)</div>
 <p>ω = 2π × 1.000 rad/s. K là hệ số hiệu chỉnh phức một điểm, mặc định bằng 1. Công thức giả định op-amp trong vùng tuyến tính và đầu vào ADC có trở kháng đủ cao. Pha chỉ là ước lượng do ADC đọc tuần tự. Với tải thuần trở, bỏ qua ảnh hưởng nhỏ của tụ, có thể kiểm tra nhanh bằng R ≈ 10.000 × Vin<sub>pp</sub>/Vout<sub>pp</sub> − 1.000 Ω.</p>
