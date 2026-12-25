@@ -1,5 +1,13 @@
 # TáoLab
 
+[Bàn đo USB v5](https://phucphamhuyminhphuc-byte.github.io/taolab/v5/) · [44 đồ thị AFG1022 và ESP32](https://phucphamhuyminhphuc-byte.github.io/taolab/v5/ket-qua/)
+
+Với ESP32 đã nạp TáoLab v5, mở trang v5 bằng Chrome hoặc Edge trên máy tính. Cắm cáp USB truyền dữ liệu, bấm **Kết nối USB** rồi chọn CP210x. Cần cổng rảnh. Không cần khởi động máy chủ Python. Giữ tín hiệu OUT1 của AFG tách khỏi I4, chọn giống và tần số nguyên 5–10.000 Hz rồi bấm **Phát sóng**. Kiểm tra tần số đã xác nhận trên OLED. Bấm **Tắt phát sóng** và kiểm tra DAC OFF trước khi đổi mẫu. Đóng tab không bảo đảm tắt DAC.
+
+Bản v5 lưu tối đa 600 lượt mới trong bộ nhớ của tab. Bấm **Lưu CSV** trước khi tải lại hoặc đóng tab. Trang đối chiếu hiển thị 44 ảnh và hai bảng tổng hợp đã lưu từ đợt đo ngày 25/12/2026. Dữ liệu đo trực tiếp không chuyển lên GitHub.
+
+## Bản cũ
+
 [Trạm đo](https://phucphamhuyminhphuc-byte.github.io/taolab/) · [Tự đo táo](https://phucphamhuyminhphuc-byte.github.io/taolab/doi-chieu.html) · [Bài báo và giới hạn](https://phucphamhuyminhphuc-byte.github.io/taolab/nghien-cuu.html)
 
 Web tĩnh bằng tiếng Việt cho ESP32 chạy giao thức TáoLab. Dùng Chrome hoặc Edge qua HTTPS hay localhost. Web Bluetooth nhận luồng đo trực tiếp. Web Serial là lựa chọn khác trên máy tính. Có thể chạy trên máy riêng bằng lệnh python -m http.server 8765 --bind 127.0.0.1 trong thư mục này.
