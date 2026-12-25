@@ -54,11 +54,29 @@ function help(message='',warn=false){
   el('help').hidden=!message;
   el('help').classList.toggle('problem',warn);
 }
+function showResidue(s){
+ const measuring=!!s?.run;
+ const isTest=!!s?.demo&&!measuring&&s?.screenV==='1'&&s.demo!=='0';
+ el('resActual').setAttribute('data-level',measuring?'yellow':'idle');
+ el('resTitle').textContent=measuring?'🟡 Chưa đủ điều kiện kết luận – đo lại.':isTest?'DEMO trên OLED · Không phải kết quả của mẫu':'Chưa có kết quả';
+ el('resWhy').textContent=measuring?(
+ s.status==='SETTLE'?'Chờ tín hiệu ổn định. Chưa có phương pháp xác định dư lượng đã kiểm chứng.':
+ s.status==='OK'?'Tín hiệu điện đạt yêu cầu. Chưa thể xác định có hay không có dư lượng. Cần kiểm nghiệm mẫu để xác nhận.':
+ 'Tín hiệu điện cần kiểm tra lại. Dù đo ổn định, vẫn cần kiểm nghiệm mẫu để xác định dư lượng.'):
+ !s?'Chưa có dữ liệu trực tiếp từ ESP32.':isTest?'Bo đang tắt DAC. Ví dụ sẽ tự tắt sau 12 giây và không ghi vào nhật ký.':'DAC đang tắt. Ba trạng thái bên dưới là ví dụ.';
+}
+function demoAllowed(){
+ return !!current && current.status==='OFF' && current.run===0 && current.oled===1 && current.screenV==='1' && current.residue==='IDLE' && /^[0-3]$/.test(current.demo||'') && !!active?.verified && performance.now()-active.at<2800;
+}
 function draft(){
   const f=hz.valueAsNumber, valid=Number.isInteger(f)&&f>=5&&f<=10000&&Object.hasOwn(labels,kind.value);
   const busy=!!pending||!!active?.closing;
+  const ready=demoAllowed(),preview=ready&&current.demo!=='0';
+  for(let i=1;i<=3;i++)el('demo'+i).disabled=!ready||busy;
+  el('cancelDemo').hidden=!preview;el('cancelDemo').disabled=busy;
+  el('demoInfo').textContent=preview?'OLED đang minh họa màu '+['','xanh','đỏ','vàng'][Number(current.demo)]+'. Tự thoát sau 12 giây.':ready?'OLED đơn sắc hiển thị tên màu, biểu tượng và nhãn DEMO. Ví dụ không phát tín hiệu.':!current?'Kết nối USB để thử OLED.':current.run?'Bấm Tắt phát sóng và chờ DAC OFF để thử OLED.':!current.oled?'Bo chưa nhận OLED.':'Cần firmware TáoLab 5.1 và DAC OFF để thử OLED.';
   const different=current?.run && current.mode!==kind.value+f;
-  apply.disabled=!current||!valid||busy||current.status==='DAC_ERROR';
+  apply.disabled=preview||!current||!valid||busy||current.status==='DAC_ERROR';
   apply.textContent='Phát sóng'+(valid?' · '+labels[kind.value]+' · '+fmt(f,0)+' Hz':'');
   for(const b of el('ticks').children){
     b.setAttribute('aria-pressed',String(f===Number(b.value))); b.disabled=busy;
@@ -93,7 +111,7 @@ function render(){
   el('vi').textContent=signal?fmt(s.vin,1):'—';el('vo').textContent=signal?fmt(s.vout,1):'—';
   el('quality').textContent=signal?'Phần dư Vin '+fmt(s.errIn,1)+'% · Vout '+fmt(s.errOut,1)+'% · Sau khi gom theo pha '+fmt(s.foldIn,1)+'% và '+fmt(s.foldOut,1)+'% · CH2 tại I4, CH1 tại I14.':'Tổng trở và pha chỉ hiện khi tín hiệu đạt điều kiện.';
   el('time').textContent=s?'Phản hồi lúc '+s.clock:'Chưa có phản hồi';
-  draft();
+  showResidue(s);draft();
 }
 function historyTable(){
   el('download').disabled=!rows.length;
@@ -112,7 +130,9 @@ function accept(session,row){
   const prev=session.last;
   session.last=row;session.verified=true;session.at=performance.now();
   current=row;help();
-  if(pending && pending.mode===row.mode && (row.mode!=='OFF'||!row.run)){
+  if(pending && pending.preview && row.mode==='OFF' && row.status==='OFF' && row.screenV==='1' && row.demo===pending.mode.slice(-1)){
+    finish(pending,true);
+  }else if(pending && !pending.preview && pending.mode===row.mode && (row.mode!=='OFF'||(!row.run&&(!row.demo||row.demo==='0')))){
     dirty=false;finish(pending,true);
   }else if(pending && row.status==='DAC_ERROR')finish(pending,false,'Bo báo lỗi DAC. Kiểm tra OLED.');
   if(row.run&&!dirty&&!pending){kind.value=fruitKey(row.mode);hz.value=String(row.hz)}
@@ -127,13 +147,14 @@ function finish(req,ok,reason=''){
 }
 function send(mode){
   const session=active;
-  if(frequency(mode)===null||!session?.verified||session.closing||!session.writer||
+  const preview=/^DEMO[0-3]$/.test(mode);
+  if((preview?!demoAllowed():frequency(mode)===null)||!session?.verified||session.closing||!session.writer||
      (mode!=='OFF'&&(!current||pending||performance.now()-session.at>2800)))return Promise.resolve(false);
   if(pending){
     if(pending.mode==='OFF')return pending.promise;
     finish(pending,false);
   }
-  const req={mode};req.promise=new Promise(resolve=>{req.resolve=resolve});pending=req;
+  const req={mode,preview};req.promise=new Promise(resolve=>{req.resolve=resolve});pending=req;
   req.timer=setTimeout(()=>finish(req,false,'Chưa xác nhận lệnh. Xem OLED. Giữ BOOT 1,2 giây nếu cần tắt DAC.'),3000);
   notice('Đang chờ ESP32 xác nhận…');draft();
   session.writer.write(new TextEncoder().encode(mode+'\n')).catch(()=>finish(req,false,'Không gửi được lệnh. Kiểm tra USB và OLED.'));
@@ -191,7 +212,7 @@ async function connect(){
 usb.onclick=async()=>{
   if(!active){await connect();return}
   const session=active;
-  if(session.verified&&(!current||current.run)){
+  if(session.verified&&(!current||current.run||(demoAllowed()&&current.demo!=='0'))){
     const stopped=await send('OFF');
     if(!stopped||active!==session||current?.run!==0){
       if(active===session&&window.confirm('Chưa xác nhận DAC OFF. Kiểm tra OLED và giữ BOOT 1,2 giây để tắt. Vẫn ngắt USB?'))
@@ -217,11 +238,13 @@ for(const f of frequencies){
 }
 kind.onchange=hz.oninput=()=>{dirty=true;draft()};
 el('settings').onsubmit=e=>{e.preventDefault();if(!apply.disabled)send(kind.value+hz.valueAsNumber)};
+for(let i=1;i<=3;i++)el('demo'+i).onclick=()=>send('DEMO'+i);
+el('cancelDemo').onclick=()=>send('DEMO0');
 stopButton.onclick=()=>send('OFF');
 el('download').onclick=()=>{
   const keys=['clock','mode','hz','status','vin','vout','dc1','dc2','z','ph','errIn','errOut','foldIn','foldOut','spread','dp','seq'];
-  const lines=['Giờ,Mã,Tần số Hz,Trạng thái,Vin mVpp,Vout mVpp,CH1 DC mV,CH2 DC mV,Z ohm,Pha độ,Phần dư Vin %,Phần dư Vout %,Theo pha Vin %,Theo pha Vout %,Lệch Z %,Lệch pha độ,STT'];
-  for(const r of rows)lines.push(keys.map(k=>r[k]??'').join(','));
+  const lines=['Giờ,Mã,Tần số Hz,Trạng thái,Vin mVpp,Vout mVpp,CH1 DC mV,CH2 DC mV,Z ohm,Pha độ,Phần dư Vin %,Phần dư Vout %,Theo pha Vin %,Theo pha Vout %,Lệch Z %,Lệch pha độ,STT,Sàng lọc dư lượng'];
+  for(const r of rows)lines.push(keys.map(k=>r[k]??'').join(',')+',CHUA_DU_DIEU_KIEN');
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   a.download='TaoLab_ESP32_'+Date.now()+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
 };
