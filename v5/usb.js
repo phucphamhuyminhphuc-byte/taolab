@@ -87,6 +87,10 @@ function showLiveZ(s){
  }else if(reading){
    info=(s.status==='SYNC'?'≈ Ước lượng đồng bộ · ':'')+'Lượt '+s.seq+(s.hz<=20?' · Giữ yên hai kim':'');
  }else if(on)info=(hint[s.status]||'Chưa đạt điều kiện.')+' Chưa có |Z| hợp lệ.';
+ if(s?.lf==='1'&&s.longAvg==='1'&&on&&Number(s.winMs)>=3000&&Number(s.winMs)<=6500){
+   const time=fmt(Number(s.winMs)/1000,1)+' giây';
+   info=reading?info+' · Mỗi lượt '+time:info+' Bo đang đo lại trong '+time+'. Giữ yên kim.';
+ }
  el('quickZ').textContent=reading?(s.status==='SYNC'?'≈ ':'')+fmt(s.z/1000,3)+' kΩ':timing?'Đang đo…':'—';
  el('zDetail').textContent=info;
 }
@@ -118,6 +122,7 @@ function showComparison(s){
        title=(s.cmp==='SAVED'?'✓ ':'🟡 ')+cmpLabels[s.cmp]+(s.cmp==='WAIT'?' · '+s.cnt+'/5':'');
        if(s.cmp==='SAVED')level='idle';
        why={WAIT:'Giữ nguyên kim và chờ đủ 5 lượt ổn định.',NOREF:'Nếu đang đo quả đối chiếu chưa ngâm, bấm Lưu mẫu đối chiếu.',SAVED:'Tắt phát sóng, chờ DAC OFF rồi đổi quả. Phát lại đúng giống và tần số này.',INVALID:(messages[s.status]||'Kiểm tra tín hiệu')+'. Chờ 5 lượt mới đạt điều kiện.',UNSTABLE:'Giữ yên hai kim. Kiểm tra tiếp xúc nếu số đo tiếp tục dao động.',MEMORY:'Chưa đọc được bộ nhớ mốc. Tắt DAC và kiểm tra bo.'}[s.cmp]||'Chờ bo xác nhận.';
+       if(s.lf==='1'&&s.longAvg==='1'&&s.cmp==='WAIT'&&+s.winMs>=3000&&+s.winMs<=6500)why+=' Còn khoảng '+Math.ceil((5-Number(s.cnt))*(Number(s.winMs)/1000+.15))+' giây nếu các lượt tiếp theo đều đạt.';
      }
      hint=+s.ref?'Mốc được lưu trên bo. Chỉ xóa nếu cần thay mẫu đối chiếu.':'Dùng quả đối chiếu chưa ngâm cùng giống. Không lưu quả đang cần kiểm tra làm mốc.';
    }
